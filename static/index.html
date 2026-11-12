@@ -22,7 +22,7 @@
   .hero { text-align:center; padding:20px 0 18px; }
   .hero p.tag { color:var(--dim); font-size:15px; margin-bottom:16px; }
   .hero p.tag b { color:var(--txt); font-weight:700; }
-  #mic { width:104px; height:104px; border-radius:50%; border:0; background:var(--acc); color:#fff;
+  #mic { display:inline-flex; align-items:center; justify-content:center; width:104px; height:104px; border-radius:50%; border:0; background:var(--acc); color:#fff;
          font-size:42px; cursor:pointer; position:relative; transition:transform .15s ease, box-shadow .15s ease;
          box-shadow:0 8px 30px rgba(244,81,44,.35); }
   #mic:hover { transform:scale(1.05); }
@@ -47,7 +47,7 @@
   .stat b { display:block; font-size:22px; font-weight:700; letter-spacing:-0.4px; }
   .stat span { font-size:11px; color:var(--dim); text-transform:uppercase; letter-spacing:.6px; }
 
-  #log { display:flex; flex-direction:column; gap:10px; margin-bottom:18px; min-height:60px; }
+  #log { display:flex; flex-direction:column; gap:10px; margin-bottom:10px; }
   .msg { padding:12px 15px; border-radius:14px; white-space:pre-wrap; word-break:break-word; }
   .you { background:#3a3a32; align-self:flex-end; max-width:85%; }
   .bot { background:var(--card); border:1px solid var(--line); align-self:flex-start; max-width:95%; }
@@ -62,10 +62,10 @@
           border-radius:12px; padding:13px 15px; font-size:15px; font-family:inherit; }
   input:focus { outline:none; border-color:var(--acc); }
   button.send { background:var(--acc); border:0; color:#fff; border-radius:12px; padding:0 20px; font-size:15px; font-weight:700; cursor:pointer; font-family:inherit; }
-  #mic2 { background:#3f3f37; border:0; color:var(--txt); border-radius:12px; width:48px; font-size:19px; cursor:pointer; }
+  #mic2 { display:inline-flex; align-items:center; justify-content:center; background:#3f3f37; border:0; color:var(--txt); border-radius:12px; width:48px; font-size:19px; cursor:pointer; }
   #mic2.on { background:var(--acc); }
 
-  #ledger { margin-top:26px; margin-bottom:60px; }
+  #ledger { margin-top:8px; margin-bottom:60px; }
   #ledger h2 { font-size:13px; margin:18px 0 10px; color:var(--dim); font-weight:700; text-transform:uppercase; letter-spacing:.8px; }
   .grid-box { height:200px; border-radius:12px; overflow:hidden; }
 
@@ -90,7 +90,7 @@
 
   <div class="hero">
     <p class="tag"><b>Your shop, spoken.</b> Sell, stock, spend and earn by voice.<br>PayPal moves the money.</p>
-    <button type="button" id="mic" title="Tap and speak">🎤</button>
+    <button type="button" id="mic" title="Tap and speak"><svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/></svg></button>
     <p class="hint">Tap the mic and say it - or type below</p>
     <p id="hearing"></p>
   </div>
@@ -120,7 +120,7 @@
 </div>
 
 <form id="f"><div class="inner">
-  <button type="button" id="mic2" title="voice input">🎤</button>
+  <button type="button" id="mic2" title="voice input"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/></svg></button>
   <input id="in" autocomplete="off" placeholder='try "sell 2 candles to Alex"'>
   <button class="send">Send</button>
 </div></form>
