@@ -10,102 +10,152 @@
 </style>
 <script src="https://cdn.jsdelivr.net/npm/ag-grid-community@36.3.0/dist/ag-grid-community.min.js"></script>
 <style>
-  :root { --bg:#24241F; --card:#2f2f29; --line:#45453c; --txt:#F4F0E7; --dim:#a8a396; --acc:#F4512C; --ok:#3f9d5c; }
+  :root { --bg:#24241F; --card:#2f2f29; --line:#45453c; --txt:#F4F0E7; --dim:#a8a396; --acc:#F4512C; --acc-soft:rgba(244,81,44,.14); --ok:#3f9d5c; }
   * { box-sizing:border-box; margin:0; }
-  body { background:var(--bg); color:var(--txt); font:500 15px/1.5 'Space Grotesk',-apple-system,'Segoe UI',Roboto,sans-serif; }
-  .wrap { max-width:760px; margin:0 auto; padding:24px 16px 48px; }
-  header { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-  h1 { font-size:26px; font-weight:700; letter-spacing:-0.5px; }
-  .logo { width:30px; height:30px; border-radius:7px; }
-  .badge { font-size:11px; color:var(--dim); border:1px solid var(--line); border-radius:99px; padding:2px 10px; }
-  p.sub { color:var(--dim); margin:6px 0 18px; }
-  #dash { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:18px; }
-  .stat { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
-  .stat b { display:block; font-size:18px; }
-  .stat span { font-size:11px; color:var(--dim); }
-  #log { display:flex; flex-direction:column; gap:10px; margin-bottom:16px; min-height:120px; }
-  .msg { padding:11px 14px; border-radius:12px; white-space:pre-wrap; word-break:break-word; }
+  body { background:var(--bg); color:var(--txt); font:500 15px/1.55 'Space Grotesk',-apple-system,'Segoe UI',Roboto,sans-serif; }
+  .wrap { max-width:720px; margin:0 auto; padding:20px 16px 120px; }
+  header { display:flex; align-items:center; gap:12px; }
+  h1 { font-size:24px; font-weight:700; letter-spacing:-0.5px; }
+  .logo { width:34px; height:34px; border-radius:8px; }
+  .badge { margin-left:auto; font-size:11px; color:var(--dim); border:1px solid var(--line); border-radius:99px; padding:3px 11px; white-space:nowrap; }
+
+  .hero { text-align:center; padding:34px 0 26px; }
+  .hero p.tag { color:var(--dim); font-size:15px; margin-bottom:22px; }
+  .hero p.tag b { color:var(--txt); font-weight:700; }
+  #mic { width:104px; height:104px; border-radius:50%; border:0; background:var(--acc); color:#fff;
+         font-size:42px; cursor:pointer; position:relative; transition:transform .15s ease, box-shadow .15s ease;
+         box-shadow:0 8px 30px rgba(244,81,44,.35); }
+  #mic:hover { transform:scale(1.05); }
+  #mic.on { animation:pulse 1.4s ease-out infinite; }
+  @keyframes pulse {
+    0% { box-shadow:0 0 0 0 rgba(244,81,44,.55); }
+    70% { box-shadow:0 0 0 26px rgba(244,81,44,0); }
+    100% { box-shadow:0 0 0 0 rgba(244,81,44,0); }
+  }
+  .hero p.hint { margin-top:16px; font-size:13px; color:var(--dim); }
+  #hearing { margin-top:8px; font-size:14px; color:var(--acc); min-height:20px; font-style:italic; }
+
+  .chips { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:26px; }
+  .chip { background:none; border:1px solid var(--line); color:var(--dim); border-radius:99px; padding:7px 14px; font-size:12.5px; cursor:pointer; font-family:inherit; }
+  .chip:hover { color:var(--txt); border-color:var(--acc); }
+
+  #dash { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:26px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
+  .stat b { display:block; font-size:22px; font-weight:700; letter-spacing:-0.4px; }
+  .stat span { font-size:11px; color:var(--dim); text-transform:uppercase; letter-spacing:.6px; }
+
+  #log { display:flex; flex-direction:column; gap:10px; margin-bottom:18px; min-height:60px; }
+  .msg { padding:12px 15px; border-radius:14px; white-space:pre-wrap; word-break:break-word; }
   .you { background:#3a3a32; align-self:flex-end; max-width:85%; }
   .bot { background:var(--card); border:1px solid var(--line); align-self:flex-start; max-width:95%; }
   .bot a { color:#f4907b; }
   .engine { display:block; margin-top:6px; font-size:11px; color:var(--dim); }
-  form { display:flex; gap:8px; position:sticky; bottom:12px; }
+  .confirm { background:var(--ok); color:#fff; border:0; margin-top:10px; padding:9px 16px; border-radius:10px; font-size:13.5px; cursor:pointer; font-family:inherit; }
+
+  form { display:flex; gap:8px; position:fixed; left:0; right:0; bottom:0; padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+         background:rgba(36,36,31,.92); backdrop-filter:blur(10px); border-top:1px solid var(--line); }
+  form .inner { display:flex; gap:8px; max-width:720px; margin:0 auto; width:100%; }
   input { flex:1; background:var(--card); border:1px solid var(--line); color:var(--txt);
-          border-radius:10px; padding:12px 14px; font-size:15px; }
-  button { background:var(--acc); border:0; color:#fff; border-radius:10px; padding:0 16px; font-size:15px; cursor:pointer; }
-  #mic { background:#3f3f37; }
-  #mic.on { background:#F4512C; }
-  .confirm { background:var(--ok); margin-top:8px; padding:8px 14px; border-radius:8px; }
-  .chips { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
-  .chip { background:none; border:1px solid var(--line); color:var(--dim); border-radius:99px; padding:6px 12px; font-size:12px; cursor:pointer; }
-  .chip:hover { color:var(--txt); border-color:var(--acc); }
-  #ledger { margin-top:22px; }
-  #ledger h2 { font-size:15px; margin:14px 0 8px; color:var(--dim); font-weight:600; }
-  .grid-box { height:190px; }
+          border-radius:12px; padding:13px 15px; font-size:15px; font-family:inherit; }
+  input:focus { outline:none; border-color:var(--acc); }
+  button.send { background:var(--acc); border:0; color:#fff; border-radius:12px; padding:0 20px; font-size:15px; font-weight:700; cursor:pointer; font-family:inherit; }
+  #mic2 { background:#3f3f37; border:0; color:var(--txt); border-radius:12px; width:48px; font-size:19px; cursor:pointer; }
+  #mic2.on { background:var(--acc); }
+
+  #ledger { margin-top:30px; }
+  #ledger h2 { font-size:13px; margin:18px 0 10px; color:var(--dim); font-weight:700; text-transform:uppercase; letter-spacing:.8px; }
+  .grid-box { height:200px; border-radius:12px; overflow:hidden; }
+
+  @media (max-width:560px) {
+    #dash { grid-template-columns:repeat(2,1fr); }
+    #mic { width:88px; height:88px; font-size:36px; }
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><img class="logo" src="/static/mark.png" alt="1voice logo"><h1>1voice</h1><span class="badge" id="mode">checking...</span></header>
-  <p class="sub">Your shop, spoken. Sell, stock, spend and earn by voice - PayPal moves the money.</p>
+  <header>
+    <img class="logo" src="/static/mark.png" alt="1voice logo">
+    <h1>1voice</h1>
+    <span class="badge" id="mode">checking...</span>
+  </header>
+
+  <div class="hero">
+    <p class="tag"><b>Your shop, spoken.</b> Sell, stock, spend and earn by voice.<br>PayPal moves the money.</p>
+    <button type="button" id="mic" title="Tap and speak">🎤</button>
+    <p class="hint">Tap the mic and say it - or type below</p>
+    <p id="hearing"></p>
+  </div>
+
+  <div class="chips">
+    <button class="chip" data-c="add 20 candles at $12, cost me $4">"add 20 candles at $12"</button>
+    <button class="chip" data-c="sell 2 candles to Alex">"sell 2 candles to Alex"</button>
+    <button class="chip" data-c="spent $15 on packaging">"spent $15 on packaging"</button>
+    <button class="chip" data-c="what did I earn today">"what did I earn today"</button>
+  </div>
+
   <div id="dash">
     <div class="stat"><b id="d-rev">$0</b><span>revenue</span></div>
     <div class="stat"><b id="d-profit">$0</b><span>profit (known)</span></div>
     <div class="stat"><b id="d-exp">$0</b><span>spending</span></div>
     <div class="stat"><b id="d-orders">0</b><span>orders</span></div>
   </div>
-  <div class="chips">
-    <button class="chip" data-c="add 20 candles at $12, cost me $4">add stock</button>
-    <button class="chip" data-c="sell 2 candles to Alex">sell 2 candles to Alex</button>
-    <button class="chip" data-c="spent $15 on packaging">record expense</button>
-    <button class="chip" data-c="what did I earn on the last order">earnings per order</button>
-    <button class="chip" data-c="what did I earn today">today's earnings</button>
-  </div>
+
   <div id="log"></div>
-  <form id="f">
-    <button type="button" id="mic" title="voice input">🎤</button>
-    <input id="in" autocomplete="off" placeholder='try "sell 2 candles to Alex"'>
-    <button>Send</button>
-  </form>
+
   <section id="ledger">
     <h2>Order ledger</h2>
-    <div id="orders-grid" class="grid-box ag-theme-quartz-dark"></div>
+    <div id="orders-grid" class="grid-box"></div>
     <h2>Expenses</h2>
-    <div id="expenses-grid" class="grid-box ag-theme-quartz-dark"></div>
+    <div id="expenses-grid" class="grid-box"></div>
   </section>
 </div>
+
+<form id="f"><div class="inner">
+  <button type="button" id="mic2" title="voice input">🎤</button>
+  <input id="in" autocomplete="off" placeholder='try "sell 2 candles to Alex"'>
+  <button class="send">Send</button>
+</div></form>
+
 <script>
 const log = document.getElementById('log'), f = document.getElementById('f'),
       input = document.getElementById('in'), modeEl = document.getElementById('mode'),
-      mic = document.getElementById('mic');
+      mic = document.getElementById('mic'), mic2 = document.getElementById('mic2'),
+      hearing = document.getElementById('hearing');
 
 fetch('/api/status').then(r=>r.json()).then(s=>{
-  modeEl.textContent = `PayPal: ${s.paypal_mode} sandbox · AI: ${s.ai_engine === 'gemini' ? 'Gemini' : 'local parser'}`;
+  modeEl.textContent = `PayPal ${s.paypal_mode} · AI: ${s.ai_engine === 'gemini' ? 'Gemini' : 'local parser'}`;
 });
 
 const money = v => v == null ? '-' : '$' + Number(v).toFixed(2);
-const darkTheme = agGrid.themeQuartz.withPart(agGrid.colorSchemeDark);
+const gridTheme = agGrid.themeQuartz
+  .withPart(agGrid.colorSchemeDark)
+  .withParams({
+    accentColor:'#F4512C', backgroundColor:'#2f2f29', headerBackgroundColor:'#2a2a24',
+    borderColor:'#45453c', foregroundColor:'#F4F0E7', fontFamily:'Space Grotesk, sans-serif',
+    headerFontSize:11, spacing:6
+  });
 const ordersGrid = agGrid.createGrid(document.getElementById('orders-grid'), {
-  theme: darkTheme,
+  theme: gridTheme,
   columnDefs: [
-    {field:'id', headerName:'#', width:60},
-    {field:'ts', headerName:'time', width:130},
-    {headerName:'items', flex:1, minWidth:140,
+    {field:'id', headerName:'#', width:56},
+    {field:'ts', headerName:'time', width:125},
+    {headerName:'items', flex:1, minWidth:130,
      valueGetter: p => (p.data.items||[]).map(i=>i.qty+'x '+i.name).join(', ')},
-    {field:'total', headerName:'total', width:90, valueFormatter: p => money(p.value)},
-    {field:'gross_margin', headerName:'margin', width:90, valueFormatter: p => money(p.value)},
-    {field:'paypal_fee', headerName:'PayPal fee', width:100, valueFormatter: p => money(p.value)},
-    {field:'net', headerName:'net', width:90, valueFormatter: p => money(p.value)},
-    {field:'status', headerName:'status', width:95}
+    {field:'total', headerName:'total', width:85, valueFormatter: p => money(p.value)},
+    {field:'gross_margin', headerName:'margin', width:85, valueFormatter: p => money(p.value)},
+    {field:'paypal_fee', headerName:'PayPal fee', width:95, valueFormatter: p => money(p.value)},
+    {field:'net', headerName:'net', width:85, valueFormatter: p => money(p.value)},
+    {field:'status', headerName:'status', width:90}
   ],
   rowData: [], defaultColDef: {sortable:true, resizable:false}, suppressCellFocus:true
 });
 const expGrid = agGrid.createGrid(document.getElementById('expenses-grid'), {
-  theme: darkTheme,
+  theme: gridTheme,
   columnDefs: [
-    {field:'ts', headerName:'time', width:140},
+    {field:'ts', headerName:'time', width:135},
     {field:'note', headerName:'note', flex:1},
-    {field:'amount', headerName:'amount', width:100, valueFormatter: p => money(p.value)}
+    {field:'amount', headerName:'amount', width:95, valueFormatter: p => money(p.value)}
   ],
   rowData: [], defaultColDef: {sortable:true, resizable:false}, suppressCellFocus:true
 });
@@ -124,18 +174,46 @@ refreshDash();
 function add(cls, html) {
   const d = document.createElement('div');
   d.className = 'msg ' + cls; d.innerHTML = html;
-  log.appendChild(d); d.scrollIntoView({behavior:'smooth'});
+  log.appendChild(d); d.scrollIntoView({behavior:'smooth', block:'nearest'});
   return d;
 }
 const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const linkify = s => esc(s).replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" rel="noopener">checkout link</a>');
+
+// ---- Natural-sounding speech output (free: browser speechSynthesis) ----
+let voice = null;
+function pickVoice() {
+  if (!window.speechSynthesis) return;
+  const vs = speechSynthesis.getVoices().filter(v => v.lang && v.lang.toLowerCase().startsWith('en'));
+  if (!vs.length) return;
+  const pref = [
+    v => /natural/i.test(v.name),                 // Microsoft Edge natural neural voices
+    v => /google us english/i.test(v.name),       // Chrome desktop/Android smooth voice
+    v => /google/i.test(v.name) && /en-in/i.test(v.lang.replace('_','-')),
+    v => /google/i.test(v.name),
+    v => /neural|online/i.test(v.name),
+    v => !v.localService,                          // cloud voices tend to sound better
+    v => /en-us/i.test(v.lang.replace('_','-')),
+    v => true
+  ];
+  for (const test of pref) { const hit = vs.find(test); if (hit) { voice = hit; break; } }
+}
+if (window.speechSynthesis) {
+  pickVoice();
+  speechSynthesis.onvoiceschanged = pickVoice;
+}
 function speak(text) {
   if (!window.speechSynthesis) return;
-  const plain = text.replace(/https?:\/\/\S+/g, 'link shown on screen');
-  const u = new SpeechSynthesisUtterance(plain.slice(0, 300));
-  u.lang = 'en-IN'; u.rate = 1.05;
-  speechSynthesis.cancel(); speechSynthesis.speak(u);
+  let plain = text.replace(/https?:\/\/\S+/g, 'your checkout link is on screen');
+  plain = plain.replace(/\$(\d+(?:\.\d+)?)/g, (m, n) => n + ' dollars');
+  plain = plain.replace(/\s*-\s*/g, ', ');
+  const u = new SpeechSynthesisUtterance(plain.slice(0, 320));
+  if (voice) u.voice = voice;
+  u.lang = (voice && voice.lang) || 'en-US';
+  u.rate = 1.0; u.pitch = 1.02; u.volume = 1;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
 }
-const linkify = s => esc(s).replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
 
 async function send(text, confirmed, override) {
   if (!confirmed) add('you', esc(text));
@@ -176,17 +254,29 @@ async function send(text, confirmed, override) {
 f.onsubmit = e => { e.preventDefault(); const t = input.value.trim(); if (!t) return; input.value=''; send(t); };
 document.querySelectorAll('.chip').forEach(c => c.onclick = () => send(c.dataset.c));
 
-// Voice input (browser SpeechRecognition, free, on-device/cloud per browser)
+// ---- Voice input with live transcript (free: browser SpeechRecognition) ----
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let listening = false;
 if (SR) {
   const rec = new SR();
-  rec.lang = 'en-IN'; rec.interimResults = false;
-  rec.onresult = e => { const t = e.results[0][0].transcript; input.value = t; send(t); };
-  rec.onend = () => mic.classList.remove('on');
-  rec.onerror = () => mic.classList.remove('on');
-  mic.onclick = () => { mic.classList.add('on'); rec.start(); };
+  rec.lang = 'en-IN';
+  rec.interimResults = true;
+  rec.maxAlternatives = 1;
+  rec.onresult = e => {
+    let interim = '', final = '';
+    for (const res of e.results) (res.isFinal ? final += res[0].transcript : interim += res[0].transcript);
+    hearing.textContent = (final || interim) ? '“' + (final || interim) + '”' : '';
+    if (final) { stopListen(); input.value = final; send(final); }
+  };
+  rec.onend = () => stopListen();
+  rec.onerror = () => { stopListen(); hearing.textContent = ''; };
+  function startListen() { listening = true; mic.classList.add('on'); mic2.classList.add('on'); try { rec.start(); } catch(_) {} }
+  function stopListen() { listening = false; mic.classList.remove('on'); mic2.classList.remove('on'); }
+  const toggle = () => listening ? (stopListen(), rec.stop()) : startListen();
+  mic.onclick = toggle; mic2.onclick = toggle;
 } else {
-  mic.disabled = true; mic.title = 'Voice not supported in this browser';
+  mic.disabled = true; mic2.disabled = true;
+  mic.title = mic2.title = 'Voice not supported in this browser';
 }
 </script>
 </body>
