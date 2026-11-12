@@ -9,17 +9,56 @@ Accounting rules:
 import json, os, time, itertools
 
 DATA = os.environ.get("ONEVOICE_DATA", os.path.join(os.path.dirname(__file__), "data.json"))
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 _seq = itertools.count(1)
+_pg_ready = False
+
+EMPTY = {"products": [], "orders": [], "expenses": []}
+
+
+def _pg():
+    global _pg_ready
+    import psycopg2
+    conn = psycopg2.connect(DATABASE_URL, connect_timeout=10)
+    if not _pg_ready:
+        with conn.cursor() as cur:
+            cur.execute("CREATE TABLE IF NOT EXISTS kv (k text PRIMARY KEY, v jsonb)")
+        conn.commit()
+        _pg_ready = True
+    return conn
 
 
 def _load():
+    if DATABASE_URL:
+        conn = _pg()
+        try:
+            with conn.cursor() as cur:
+                cur.execute("SELECT v FROM kv WHERE k = 'store'")
+                row = cur.fetchone()
+            if row:
+                return row[0]
+            return dict(EMPTY)
+        finally:
+            conn.close()
     if os.path.exists(DATA):
         with open(DATA) as f:
             return json.load(f)
-    return {"products": [], "orders": [], "expenses": []}
+    return dict(EMPTY)
 
 
 def _save(d):
+    if DATABASE_URL:
+        conn = _pg()
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "INSERT INTO kv (k, v) VALUES ('store', %s) "
+                    "ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v",
+                    [json.dumps(d)])
+            conn.commit()
+        finally:
+            conn.close()
+        return
     with open(DATA, "w") as f:
         json.dump(d, f, indent=1)
 
