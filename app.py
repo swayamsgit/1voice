@@ -116,7 +116,10 @@ def handle(intent, confirmed):
                 if last.get("paypal_fee") is not None:
                     fee_txt = f" PayPal fee was ${_money(last['paypal_fee'])}"
                     if last.get("net") is not None:
-                        fee_txt += f", so net was ${_money(last['net'])}"
+                        fee_txt += f"; PayPal net proceeds ${_money(last['net'])}"
+                        profit = round(last["gross_margin"] - last["paypal_fee"], 2)
+                        fee_txt += (f". Profit after product cost and PayPal fee: "
+                                    f"${_money(profit)} (before other expenses)")
                     fee_txt += "."
                 return {"message": f"Last paid order ({items}): revenue ${_money(last['total'])}, "
                                    f"gross product margin ${_money(last['gross_margin'])} "
