@@ -11,7 +11,7 @@ GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite")
 
 PROMPT = """You are the parser inside 1voice, a voice assistant for independent sellers.
 Convert the seller's sentence (may be English or Hinglish) into ONE JSON object, no markdown:
-  action: "sell" | "add_product" | "record_expense" | "earnings_query" | "spending_query" | "catalog_query" | "insights_query" | "confirm_draft" | "cancel_order" | "unknown"
+  action: "sell" | "add_product" | "record_expense" | "earnings_query" | "spending_query" | "catalog_query" | "insights_query" | "customer_query" | "profit_query" | "confirm_draft" | "cancel_order" | "unknown"
   items: for sell: [{"name": string, "qty": number, "price": number|null}]
   name, price, cost, stock: for add_product (numbers or null)
   amount, note: for record_expense (number or null, string or null)
@@ -22,6 +22,9 @@ Rules: selling/charging/billing -> sell. Adding stock/products ("I have 20 candl
 -> add_product. "spent/paid X on Y" for shop costs -> record_expense. Questions about
 earnings/profit/income -> earnings_query. Questions about spending/expenses -> spending_query. Questions about best sellers, top products,
 low stock, restocking, pending/unpaid checkouts, or general business insights -> insights_query.
+Questions about a specific customer's orders/payments, or customers in general -> customer_query
+(set customer to the name, or null for all customers). Questions about which product is most
+profitable or has the best margin -> profit_query.
 Sentence: """
 
 CUR = {"rs": "USD", "inr": "USD", "rupees": "USD", "rupee": "USD",
@@ -63,6 +66,13 @@ def _fallback(text):
     if m:
         return {"action": "sell", "items": [{"name": m.group(1).strip(), "qty": 1, "price": None}],
                 "customer": m.group(2)}
+    m = re.search(r"what (?:did|has) (\w+) (?:buy|bought|order(?:ed)?)", t) or re.search(r"(\w+)(?:'s|s) orders", t)
+    if m:
+        return {"action": "customer_query", "customer": m.group(1)}
+    if re.search(r"(most profitable|best margin|earns? (?:me )?(?:the )?most|highest margin|margin ranking)", t):
+        return {"action": "profit_query"}
+    if re.search(r"\bcustomers?\b", t) and re.search(r"(who|list|all|paid|pay)", t):
+        return {"action": "customer_query", "customer": None}
     if re.search(r"(best|top|insight|restock|low on|low stock|pending|unpaid|awaiting|selling most|hasn.?t paid|didn.?t pay)", t):
         return {"action": "insights_query"}
     if re.search(r"\b(catalog|stock|inventory|products?)\b", t):

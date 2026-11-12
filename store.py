@@ -96,7 +96,7 @@ def _margin(items):
     return round(sum(i["qty"] * (i["price"] - (i.get("cost") or 0)) for i in items), 2)
 
 
-def create_order_record(items, order_id, currency, payer_url):
+def create_order_record(items, order_id, currency, payer_url, customer=None):
     """Reserve stock and record a PENDING order. Not revenue yet."""
     d = _load()
     for i in items:
@@ -107,7 +107,8 @@ def create_order_record(items, order_id, currency, payer_url):
     o = {"id": f"o{len(d['orders'])+1}", "ts": time.strftime("%Y-%m-%d %H:%M"),
          "items": items, "total": total, "currency": currency,
          "gross_margin": _margin(items), "paypal_fee": None, "net": None,
-         "order_id": order_id, "payer_url": payer_url, "status": "pending"}
+         "order_id": order_id, "payer_url": payer_url, "status": "pending",
+         "customer": customer}
     d["orders"].append(o)
     _save(d)
     return o

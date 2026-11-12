@@ -23,6 +23,37 @@ def state():
     return jsonify(store.state())
 
 
+@app.get("/api/export.csv")
+def export_csv():
+    """Ledger + expenses as CSV. Cells starting with =, +, -, @ are prefixed
+    with ' so spreadsheet apps don't treat them as formulas."""
+    import csv, io
+    def safe(v):
+        s = "" if v is None else str(v)
+        return "'" + s if s[:1] in ("=", "+", "-", "@") else s
+    d = store.state()
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["1voice demo export - PayPal sandbox data, no real money"])
+    w.writerow([])
+    w.writerow(["ORDERS"])
+    w.writerow(["id", "time", "customer", "items", "total", "gross_margin",
+                "paypal_fee", "net_proceeds", "status"])
+    for o in d["orders"]:
+        items = "; ".join(f"{i['qty']}x {i['name']}" for i in o["items"])
+        w.writerow([safe(o["id"]), safe(o.get("ts")), safe(o.get("customer") or "unknown"),
+                    safe(items), safe(o["total"]), safe(o.get("gross_margin")),
+                    safe(o.get("paypal_fee")), safe(o.get("net")), safe(o["status"])])
+    w.writerow([])
+    w.writerow(["EXPENSES"])
+    w.writerow(["time", "note", "amount"])
+    for e in d["expenses"]:
+        w.writerow([safe(e.get("ts")), safe(e.get("note")), safe(e.get("amount"))])
+    from flask import Response
+    return Response(buf.getvalue(), mimetype="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=1voice-ledger.csv"})
+
+
 def _money(x):
     return f"{x:,.2f}"
 
@@ -158,6 +189,61 @@ def handle(intent, confirmed):
                          + " - not sales yet.")
         return {"message": " ".join(parts)}
 
+    if action == "customer_query":
+        name = (intent.get("customer") or intent.get("name") or "").strip()
+        if name:
+            name = name[:1].upper() + name[1:]
+        d = store.state()
+        orders = d["orders"]
+        def known(o):
+            c = (o.get("customer") or "").strip()
+            return c if c else "unknown"
+        if name:
+            mine = [o for o in orders if known(o).lower() == name.lower()]
+            if not mine:
+                return {"message": f"No orders recorded for {name} yet."}
+            paid = [o for o in mine if o["status"] == "paid"]
+            pend = [o for o in mine if o["status"] == "pending"]
+            parts = []
+            if paid:
+                tot = round(sum(o["total"] for o in paid), 2)
+                items = ", ".join(f"{i['qty']}x {i['name']}" for o in paid for i in o["items"])
+                parts.append(f"{name} has paid ${_money(tot)} across {len(paid)} order(s) ({items}).")
+            if pend:
+                parts.append("Unpaid checkout(s): " + ", ".join(f"{o['id']} (${_money(o['total'])})" for o in pend)
+                             + " - pending, not sales yet.")
+            return {"message": " ".join(parts) or f"No paid orders for {name} yet."}
+        cust = {}
+        for o in orders:
+            c = known(o)
+            v = cust.setdefault(c, {"paid": 0.0, "pending": 0.0})
+            if o["status"] == "paid":
+                v["paid"] = round(v["paid"] + o["total"], 2)
+            elif o["status"] == "pending":
+                v["pending"] = round(v["pending"] + o["total"], 2)
+        if not cust:
+            return {"message": "No customers yet."}
+        lines = [f"{c}: ${_money(v['paid'])} paid"
+                 + (f", ${_money(v['pending'])} in unpaid checkout(s)" if v["pending"] else "")
+                 for c, v in cust.items()]
+        return {"message": "Customers:\n" + "\n".join(lines)
+                           + "\nUnpaid checkouts are pending, not sales yet."}
+
+    if action == "profit_query":
+        prods = store.state()["products"]
+        rows = [p for p in prods if p.get("cost") is not None and p.get("price") is not None]
+        unknown = [p["name"] for p in prods if p.get("cost") is None]
+        if not rows:
+            return {"message": "No product costs recorded yet - tell me one, e.g. 'candles cost me $4', "
+                               "and I'll rank margins."}
+        ranked = sorted(rows, key=lambda p: p["price"] - p["cost"], reverse=True)
+        best = ranked[0]
+        lines = [f"{p['name']} ${_money(p['price'] - p['cost'])}/unit" for p in ranked]
+        unk = f" Excluded (cost unknown): {', '.join(unknown)}." if unknown else ""
+        return {"message": f"Best margin per unit: {best['name']} at ${_money(best['price'] - best['cost'])}. "
+                           f"Ranking: " + "; ".join(lines)
+                           + ". Per-unit margins, before PayPal fees and other expenses." + unk}
+
     if action == "spending_query":
         s = store.summary()
         return {"message": f"Recorded spending: ${_money(s['expenses'])} across "
@@ -210,7 +296,7 @@ def handle(intent, confirmed):
                     "pending": {"intent": {"action": "sell", "items": resolved,
                                            "customer": customer, "total": total}}}
         res = paypal_client.create_order(total, "USD", desc)
-        o = store.create_order_record(resolved, res["id"], "USD", res["approve_url"])
+        o = store.create_order_record(resolved, res["id"], "USD", res["approve_url"], customer=customer)
         LAST_DRAFT.clear()
         gm = o["gross_margin"]
         gm_txt = (f" Gross product margin if paid: ${_money(gm)} (before fees/expenses)."
@@ -231,7 +317,7 @@ def handle(intent, confirmed):
         total = draft["total"]
         desc = ", ".join(f"{i['qty']}x {i['name']}" for i in resolved)
         res = paypal_client.create_order(total, "USD", desc)
-        o = store.create_order_record(resolved, res["id"], "USD", res["approve_url"])
+        o = store.create_order_record(resolved, res["id"], "USD", res["approve_url"], customer=draft.get("customer"))
         return {"message": f"Voice-confirmed. Checkout link created in the PayPal sandbox: {desc}, "
                            f"${_money(total)}. Link: {res['approve_url']} "
                            f"Status: PENDING until the buyer pays on PayPal's page - "
