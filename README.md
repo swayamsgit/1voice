@@ -16,6 +16,15 @@ actually earned on that order.
 - **Real insights**: revenue, spending, and per-order earnings. Profit is only computed when
   product costs are recorded; missing costs are shown as unknown, never invented.
 - **Expense tracking**: "spent $15 on packaging" lands in the ledger and hits the profit line.
+- **Insights on demand**: "what's selling best?" answers with the top seller, low-stock items and
+  pending payments, straight from the ledger.
+- **Customer summaries**: "who are my customers?" reports per-customer paid totals and unpaid
+  checkouts. Unpaid checkouts are pending, never counted as sales; orders recorded before the
+  customer field existed are shown as unknown, never inferred.
+- **Margin comparison**: "which product earns me the most?" ranks products by margin per unit,
+  before PayPal fees and other expenses; products with unknown costs are excluded.
+- **CSV export**: the full ledger (orders, fees, net proceeds, expenses) downloads as a
+  formula-injection-safe CSV, labelled as PayPal sandbox data.
 - **Human-in-the-loop**: nothing financial happens without the seller's explicit confirm.
 
 ## How AI is used
@@ -53,8 +62,12 @@ Web Speech API (Chrome recommended).
 - Python + Flask (backend, API, UI serving)
 - PayPal Orders API v2 (sandbox)
 - Google Gemini API (free tier) for intent parsing
+- AG Grid Community (order and expense ledgers)
+- PostgreSQL (ledger persistence across restarts)
 - Web Speech API for voice input
 - Vanilla HTML/JS/CSS frontend
+
+Deployed on Render (free tier).
 
 ## License
 
