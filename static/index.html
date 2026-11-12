@@ -139,23 +139,23 @@ const ordersGrid = agGrid.createGrid(document.getElementById('orders-grid'), {
   theme: gridTheme,
   columnDefs: [
     {field:'id', headerName:'#', width:56},
-    {field:'ts', headerName:'time', width:125},
+    {field:'ts', headerName:'time', width:100, valueFormatter: p => (p.value||'').slice(5,16)},
     {headerName:'items', flex:1, minWidth:130,
      valueGetter: p => (p.data.items||[]).map(i=>i.qty+'x '+i.name).join(', ')},
-    {field:'total', headerName:'total', width:85, valueFormatter: p => money(p.value)},
-    {field:'gross_margin', headerName:'margin', width:85, valueFormatter: p => money(p.value)},
-    {field:'paypal_fee', headerName:'PayPal fee', width:95, valueFormatter: p => money(p.value)},
-    {field:'net', headerName:'net', width:85, valueFormatter: p => money(p.value)},
-    {field:'status', headerName:'status', width:90}
+    {field:'total', headerName:'total', width:75, valueFormatter: p => money(p.value)},
+    {field:'gross_margin', headerName:'margin', width:78, valueFormatter: p => money(p.value)},
+    {field:'paypal_fee', headerName:'fee', width:70, valueFormatter: p => money(p.value)},
+    {field:'net', headerName:'net', width:75, valueFormatter: p => money(p.value)},
+    {field:'status', headerName:'status', width:78}
   ],
   rowData: [], defaultColDef: {sortable:true, resizable:false}, suppressCellFocus:true
 });
 const expGrid = agGrid.createGrid(document.getElementById('expenses-grid'), {
   theme: gridTheme,
   columnDefs: [
-    {field:'ts', headerName:'time', width:135},
+    {field:'ts', headerName:'time', width:105, valueFormatter: p => (p.value||'').slice(5,16)},
     {field:'note', headerName:'note', flex:1},
-    {field:'amount', headerName:'amount', width:95, valueFormatter: p => money(p.value)}
+    {field:'amount', headerName:'amount', width:85, valueFormatter: p => money(p.value)}
   ],
   rowData: [], defaultColDef: {sortable:true, resizable:false}, suppressCellFocus:true
 });
