@@ -54,7 +54,7 @@ def create_order(amount, currency, description):
         "purchase_units": [{"amount": {"currency_code": currency, "value": f"{amount:.2f}"},
                             "description": description[:127]}],
         "payment_source": {"paypal": {"experience_context": {
-            "brand_name": "PayPilot", "landing_page": "LOGIN",
+            "brand_name": "1voice", "landing_page": "LOGIN",
             "user_action": "PAY_NOW",
             "return_url": "https://example.com/return", "cancel_url": "https://example.com/cancel"}}},
     }
@@ -76,7 +76,7 @@ def create_invoice(recipient_email, recipient_name, amount, currency, descriptio
                 "recipient": recipient_name or recipient_email}
     inv = {
         "detail": {"currency_code": currency, "note": description[:1000]},
-        "invoicer": {"name": {"given_name": "PayPilot", "surname": "Demo"}},
+        "invoicer": {"name": {"given_name": "1voice", "surname": "Demo"}},
         "primary_recipients": [{"billing_info": {
             "name": {"given_name": (recipient_name or "Customer").split()[0],
                      "surname": (recipient_name or "Customer").split()[-1]},
