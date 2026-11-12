@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1voice - your shop, spoken</title>
+<style>
+  :root { --bg:#0d1117; --card:#161d29; --line:#273042; --txt:#ecf0f7; --dim:#8f99ab; --acc:#0070e0; --ok:#1c7a3d; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--txt); font:15px/1.5 -apple-system,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width:760px; margin:0 auto; padding:24px 16px 48px; }
+  header { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  h1 { font-size:26px; }
+  .badge { font-size:11px; color:var(--dim); border:1px solid var(--line); border-radius:99px; padding:2px 10px; }
+  p.sub { color:var(--dim); margin:6px 0 18px; }
+  #dash { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:18px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .stat b { display:block; font-size:18px; }
+  .stat span { font-size:11px; color:var(--dim); }
+  #log { display:flex; flex-direction:column; gap:10px; margin-bottom:16px; min-height:120px; }
+  .msg { padding:11px 14px; border-radius:12px; white-space:pre-wrap; word-break:break-word; }
+  .you { background:#1b2334; align-self:flex-end; max-width:85%; }
+  .bot { background:var(--card); border:1px solid var(--line); align-self:flex-start; max-width:95%; }
+  .bot a { color:#4da3ff; }
+  .engine { display:block; margin-top:6px; font-size:11px; color:var(--dim); }
+  form { display:flex; gap:8px; position:sticky; bottom:12px; }
+  input { flex:1; background:var(--card); border:1px solid var(--line); color:var(--txt);
+          border-radius:10px; padding:12px 14px; font-size:15px; }
+  button { background:var(--acc); border:0; color:#fff; border-radius:10px; padding:0 16px; font-size:15px; cursor:pointer; }
+  #mic { background:#37424f; }
+  #mic.on { background:#c0392b; }
+  .confirm { background:var(--ok); margin-top:8px; padding:8px 14px; border-radius:8px; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+  .chip { background:none; border:1px solid var(--line); color:var(--dim); border-radius:99px; padding:6px 12px; font-size:12px; cursor:pointer; }
+  .chip:hover { color:var(--txt); border-color:var(--acc); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>1voice</h1><span class="badge" id="mode">checking...</span></header>
+  <p class="sub">Your shop, spoken. Sell, stock, spend and earn by voice - PayPal moves the money.</p>
+  <div id="dash">
+    <div class="stat"><b id="d-rev">$0</b><span>revenue</span></div>
+    <div class="stat"><b id="d-profit">$0</b><span>profit (known)</span></div>
+    <div class="stat"><b id="d-exp">$0</b><span>spending</span></div>
+    <div class="stat"><b id="d-orders">0</b><span>orders</span></div>
+  </div>
+  <div class="chips">
+    <button class="chip" data-c="add 20 candles at $12, cost me $4">add stock</button>
+    <button class="chip" data-c="sell 2 candles to Alex">sell 2 candles to Alex</button>
+    <button class="chip" data-c="spent $15 on packaging">record expense</button>
+    <button class="chip" data-c="what did I earn on the last order">earnings per order</button>
+    <button class="chip" data-c="what did I earn today">today's earnings</button>
+  </div>
+  <div id="log"></div>
+  <form id="f">
+    <button type="button" id="mic" title="voice input">🎤</button>
+    <input id="in" autocomplete="off" placeholder='try "sell 2 candles to Alex"'>
+    <button>Send</button>
+  </form>
+</div>
+<script>
+const log = document.getElementById('log'), f = document.getElementById('f'),
+      input = document.getElementById('in'), modeEl = document.getElementById('mode'),
+      mic = document.getElementById('mic');
+
+fetch('/api/status').then(r=>r.json()).then(s=>{
+  modeEl.textContent = `PayPal: ${s.paypal_mode} sandbox · AI: ${s.ai_engine === 'gemini' ? 'Gemini' : 'local parser'}`;
+});
+
+function refreshDash() {
+  fetch('/api/state').then(r=>r.json()).then(s=>{
+    document.getElementById('d-rev').textContent = '$' + s.summary.revenue.toLocaleString();
+    document.getElementById('d-profit').textContent = '$' + s.summary.profit_known_orders.toLocaleString();
+    document.getElementById('d-exp').textContent = '$' + s.summary.expenses.toLocaleString();
+    document.getElementById('d-orders').textContent = s.summary.orders;
+  });
+}
+refreshDash();
+
+function add(cls, html) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + cls; d.innerHTML = html;
+  log.appendChild(d); d.scrollIntoView({behavior:'smooth'});
+  return d;
+}
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function speak(text) {
+  if (!window.speechSynthesis) return;
+  const plain = text.replace(/https?:\/\/\S+/g, 'link shown on screen');
+  const u = new SpeechSynthesisUtterance(plain.slice(0, 300));
+  u.lang = 'en-IN'; u.rate = 1.05;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+const linkify = s => esc(s).replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+
+async function send(text, confirmed, override) {
+  if (!confirmed) add('you', esc(text));
+  const r = await fetch('/api/command', {method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({text, confirmed: !!confirmed, override: override || null})});
+  const data = await r.json();
+  const el = add('bot', linkify(data.message || data.error || 'Something went wrong.'));
+  const eng = document.createElement('span');
+  eng.className = 'engine';
+  eng.textContent = data.engine === 'gemini' ? 'understood by Gemini' : 'understood by built-in parser';
+  el.appendChild(eng);
+  if (data.needs_confirm && data.pending) {
+    const b = document.createElement('button');
+    b.className = 'confirm'; b.textContent = 'Confirm - create PayPal checkout';
+    b.onclick = () => { b.remove(); send(text, true, data.pending); };
+    el.appendChild(b);
+  }
+  if (data.order_ref) {
+    const v = document.createElement('button');
+    v.className = 'confirm'; v.textContent = 'Verify payment';
+    v.onclick = async () => {
+      v.remove();
+      const r = await fetch('/api/orders/verify', {method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({order_id: data.order_ref})});
+      const vd = await r.json();
+      add('bot', linkify(vd.message));
+      speak(vd.message);
+      refreshDash();
+    };
+    el.appendChild(v);
+  }
+  speak(data.message || '');
+  refreshDash();
+}
+
+f.onsubmit = e => { e.preventDefault(); const t = input.value.trim(); if (!t) return; input.value=''; send(t); };
+document.querySelectorAll('.chip').forEach(c => c.onclick = () => send(c.dataset.c));
+
+// Voice input (browser SpeechRecognition, free, on-device/cloud per browser)
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SR) {
+  const rec = new SR();
+  rec.lang = 'en-IN'; rec.interimResults = false;
+  rec.onresult = e => { const t = e.results[0][0].transcript; input.value = t; send(t); };
+  rec.onend = () => mic.classList.remove('on');
+  rec.onerror = () => mic.classList.remove('on');
+  mic.onclick = () => { mic.classList.add('on'); rec.start(); };
+} else {
+  mic.disabled = true; mic.title = 'Voice not supported in this browser';
+}
+</script>
+</body>
+</html>
