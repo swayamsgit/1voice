@@ -133,6 +133,31 @@ def handle(intent, confirmed):
                            f"${_money(s['gross_margin_known'])} gross product margin on "
                            f"cost-known orders (before fees/expenses).{unk}{pend}"}
 
+    if action == "insights_query":
+        d = store.state()
+        paid = [o for o in d["orders"] if o["status"] == "paid"]
+        pending = [o for o in d["orders"] if o["status"] == "pending"]
+        prods = d["products"]
+        parts = []
+        totals = {}
+        for o in paid:
+            for i in o["items"]:
+                q, r = totals.get(i["name"], (0, 0.0))
+                totals[i["name"]] = (q + i["qty"], round(r + i["qty"] * i["price"], 2))
+        if totals:
+            name, (q, r) = max(totals.items(), key=lambda kv: kv[1][0])
+            parts.append(f"Top seller: {name} ({q} sold across paid orders, ${_money(r)} revenue).")
+        else:
+            parts.append("No paid sales yet - pending checkouts don't count as sales.")
+        low = [p for p in prods if p.get("stock") is not None and p["stock"] <= 3]
+        if low:
+            parts.append("Low stock: " + ", ".join(f"{p['name']} ({p['stock']} left)" for p in low)
+                         + " - worth restocking.")
+        if pending:
+            parts.append("Awaiting buyer payment: " + ", ".join(f"{o['id']} (${_money(o['total'])})" for o in pending)
+                         + " - not sales yet.")
+        return {"message": " ".join(parts)}
+
     if action == "spending_query":
         s = store.summary()
         return {"message": f"Recorded spending: ${_money(s['expenses'])} across "

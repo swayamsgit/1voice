@@ -11,7 +11,7 @@ GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite")
 
 PROMPT = """You are the parser inside 1voice, a voice assistant for independent sellers.
 Convert the seller's sentence (may be English or Hinglish) into ONE JSON object, no markdown:
-  action: "sell" | "add_product" | "record_expense" | "earnings_query" | "spending_query" | "catalog_query" | "confirm_draft" | "cancel_order" | "unknown"
+  action: "sell" | "add_product" | "record_expense" | "earnings_query" | "spending_query" | "catalog_query" | "insights_query" | "confirm_draft" | "cancel_order" | "unknown"
   items: for sell: [{"name": string, "qty": number, "price": number|null}]
   name, price, cost, stock: for add_product (numbers or null)
   amount, note: for record_expense (number or null, string or null)
@@ -20,7 +20,8 @@ Convert the seller's sentence (may be English or Hinglish) into ONE JSON object,
   query: "today" | "total" | "last_order" | null (for earnings/spending questions)
 Rules: selling/charging/billing -> sell. Adding stock/products ("I have 20 candles at $12, cost me $4")
 -> add_product. "spent/paid X on Y" for shop costs -> record_expense. Questions about
-earnings/profit/income -> earnings_query. Questions about spending/expenses -> spending_query.
+earnings/profit/income -> earnings_query. Questions about spending/expenses -> spending_query. Questions about best sellers, top products,
+low stock, restocking, pending/unpaid checkouts, or general business insights -> insights_query.
 Sentence: """
 
 CUR = {"rs": "USD", "inr": "USD", "rupees": "USD", "rupee": "USD",
@@ -62,6 +63,8 @@ def _fallback(text):
     if m:
         return {"action": "sell", "items": [{"name": m.group(1).strip(), "qty": 1, "price": None}],
                 "customer": m.group(2)}
+    if re.search(r"(best|top|insight|restock|low on|low stock|pending|unpaid|awaiting|selling most|hasn.?t paid|didn.?t pay)", t):
+        return {"action": "insights_query"}
     if re.search(r"\b(catalog|stock|inventory|products?)\b", t):
         return {"action": "catalog_query"}
     return {"action": "unknown"}
