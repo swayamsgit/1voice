@@ -127,6 +127,7 @@ def summary():
     gm = round(sum(o["gross_margin"] for o in known), 2)
     fees = round(sum(o["paypal_fee"] or 0 for o in paid), 2)
     return {"revenue": rev, "expenses": exp, "gross_margin_known": gm,
+            "profit_known_orders": round(gm - fees, 2), "orders": len(d["orders"]),
             "paypal_fees": fees, "paid_orders": len(paid), "pending_orders": len(pending),
             "products": len(d["products"]), "unknown_cost_orders": len(paid) - len(known)}
 
