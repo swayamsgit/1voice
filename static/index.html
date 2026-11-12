@@ -79,7 +79,9 @@ fetch('/api/status').then(r=>r.json()).then(s=>{
 });
 
 const money = v => v == null ? '-' : '$' + Number(v).toFixed(2);
+const darkTheme = agGrid.themeQuartz.withPart(agGrid.colorSchemeDark);
 const ordersGrid = agGrid.createGrid(document.getElementById('orders-grid'), {
+  theme: darkTheme,
   columnDefs: [
     {field:'id', headerName:'#', width:60},
     {field:'ts', headerName:'time', width:130},
@@ -94,6 +96,7 @@ const ordersGrid = agGrid.createGrid(document.getElementById('orders-grid'), {
   rowData: [], defaultColDef: {sortable:true, resizable:false}, suppressCellFocus:true
 });
 const expGrid = agGrid.createGrid(document.getElementById('expenses-grid'), {
+  theme: darkTheme,
   columnDefs: [
     {field:'ts', headerName:'time', width:140},
     {field:'note', headerName:'note', flex:1},
