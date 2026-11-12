@@ -13,14 +13,14 @@
   :root { --bg:#24241F; --card:#2f2f29; --line:#45453c; --txt:#F4F0E7; --dim:#a8a396; --acc:#F4512C; --acc-soft:rgba(244,81,44,.14); --ok:#3f9d5c; }
   * { box-sizing:border-box; margin:0; }
   body { background:var(--bg); color:var(--txt); font:500 15px/1.55 'Space Grotesk',-apple-system,'Segoe UI',Roboto,sans-serif; }
-  .wrap { max-width:720px; margin:0 auto; padding:20px 16px 120px; }
+  .wrap { max-width:980px; margin:0 auto; padding:20px 20px 170px; }
   header { display:flex; align-items:center; gap:12px; }
   h1 { font-size:24px; font-weight:700; letter-spacing:-0.5px; }
   .logo { width:34px; height:34px; border-radius:8px; }
   .badge { margin-left:auto; font-size:11px; color:var(--dim); border:1px solid var(--line); border-radius:99px; padding:3px 11px; white-space:nowrap; }
 
-  .hero { text-align:center; padding:34px 0 26px; }
-  .hero p.tag { color:var(--dim); font-size:15px; margin-bottom:22px; }
+  .hero { text-align:center; padding:20px 0 18px; }
+  .hero p.tag { color:var(--dim); font-size:15px; margin-bottom:16px; }
   .hero p.tag b { color:var(--txt); font-weight:700; }
   #mic { width:104px; height:104px; border-radius:50%; border:0; background:var(--acc); color:#fff;
          font-size:42px; cursor:pointer; position:relative; transition:transform .15s ease, box-shadow .15s ease;
@@ -35,10 +35,13 @@
   .hero p.hint { margin-top:16px; font-size:13px; color:var(--dim); }
   #hearing { margin-top:8px; font-size:14px; color:var(--acc); min-height:20px; font-style:italic; }
 
-  .chips { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:26px; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:20px; }
   .chip { background:none; border:1px solid var(--line); color:var(--dim); border-radius:99px; padding:7px 14px; font-size:12.5px; cursor:pointer; font-family:inherit; }
   .chip:hover { color:var(--txt); border-color:var(--acc); }
 
+  .demo-banner { border:1px solid var(--acc); background:var(--acc-soft); color:var(--txt);
+    border-radius:12px; padding:9px 14px; font-size:12.5px; text-align:center; margin:14px 0 0; }
+  .demo-banner b { color:var(--acc); }
   #dash { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:26px; }
   .stat { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
   .stat b { display:block; font-size:22px; font-weight:700; letter-spacing:-0.4px; }
@@ -62,12 +65,15 @@
   #mic2 { background:#3f3f37; border:0; color:var(--txt); border-radius:12px; width:48px; font-size:19px; cursor:pointer; }
   #mic2.on { background:var(--acc); }
 
-  #ledger { margin-top:30px; }
+  #ledger { margin-top:26px; }
   #ledger h2 { font-size:13px; margin:18px 0 10px; color:var(--dim); font-weight:700; text-transform:uppercase; letter-spacing:.8px; }
   .grid-box { height:200px; border-radius:12px; overflow:hidden; }
 
   @media (max-width:560px) {
-    #dash { grid-template-columns:repeat(2,1fr); }
+    .demo-banner { border:1px solid var(--acc); background:var(--acc-soft); color:var(--txt);
+    border-radius:12px; padding:9px 14px; font-size:12.5px; text-align:center; margin:14px 0 0; }
+  .demo-banner b { color:var(--acc); }
+  #dash { grid-template-columns:repeat(2,1fr); }
     #mic { width:88px; height:88px; font-size:36px; }
   }
 </style>
@@ -79,6 +85,8 @@
     <h1>1voice</h1>
     <span class="badge" id="mode">checking...</span>
   </header>
+
+  <div class="demo-banner"><b>Demo shop</b> · PayPal sandbox payments - no real money · example inventory and expenses · shared public demo, please don't enter personal info</div>
 
   <div class="hero">
     <p class="tag"><b>Your shop, spoken.</b> Sell, stock, spend and earn by voice.<br>PayPal moves the money.</p>
@@ -96,7 +104,7 @@
 
   <div id="dash">
     <div class="stat"><b id="d-rev">$0</b><span>revenue</span></div>
-    <div class="stat"><b id="d-profit">$0</b><span>profit (known)</span></div>
+    <div class="stat"><b id="d-profit">$0</b><span>profit before other expenses</span></div>
     <div class="stat"><b id="d-exp">$0</b><span>spending</span></div>
     <div class="stat"><b id="d-orders">0</b><span>orders</span></div>
   </div>
@@ -124,7 +132,7 @@ const log = document.getElementById('log'), f = document.getElementById('f'),
       hearing = document.getElementById('hearing');
 
 fetch('/api/status').then(r=>r.json()).then(s=>{
-  modeEl.textContent = `PayPal ${s.paypal_mode} · AI: ${s.ai_engine === 'gemini' ? 'Gemini' : 'local parser'}`;
+  modeEl.textContent = `PayPal sandbox · AI: ${s.ai_engine === 'gemini' ? 'Gemini' : 'local parser'}`;
 });
 
 const money = v => v == null ? '-' : '$' + Number(v).toFixed(2);
@@ -140,13 +148,13 @@ const ordersGrid = agGrid.createGrid(document.getElementById('orders-grid'), {
   columnDefs: [
     {field:'id', headerName:'#', width:56},
     {field:'ts', headerName:'time', width:100, valueFormatter: p => (p.value||'').slice(5,16)},
-    {headerName:'items', flex:1, minWidth:130,
+    {headerName:'items', flex:1, minWidth:150,
      valueGetter: p => (p.data.items||[]).map(i=>i.qty+'x '+i.name).join(', ')},
     {field:'total', headerName:'total', width:75, valueFormatter: p => money(p.value)},
     {field:'gross_margin', headerName:'margin', width:78, valueFormatter: p => money(p.value)},
     {field:'paypal_fee', headerName:'fee', width:70, valueFormatter: p => money(p.value)},
-    {field:'net', headerName:'net', width:75, valueFormatter: p => money(p.value)},
-    {field:'status', headerName:'status', width:78}
+    {field:'net', headerName:'net proceeds', width:100, valueFormatter: p => money(p.value)},
+    {field:'status', headerName:'status', width:95}
   ],
   rowData: [], defaultColDef: {sortable:true, resizable:false}, suppressCellFocus:true
 });
