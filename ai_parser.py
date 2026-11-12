@@ -7,9 +7,9 @@ import os, re, json
 import requests
 
 GEMINI_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.0-flash")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite")
 
-PROMPT = """You are the parser inside Dukaan, a voice assistant for independent sellers.
+PROMPT = """You are the parser inside 1voice, a voice assistant for independent sellers.
 Convert the seller's sentence (may be English or Hinglish) into ONE JSON object, no markdown:
   action: "sell" | "add_product" | "record_expense" | "earnings_query" | "spending_query" | "catalog_query" | "confirm_draft" | "cancel_order" | "unknown"
   items: for sell: [{"name": string, "qty": number, "price": number|null}]
@@ -74,7 +74,11 @@ def _gemini(text):
             "generationConfig": {"temperature": 0, "responseMimeType": "application/json"}}
     r = requests.post(url, json=body, timeout=25)
     r.raise_for_status()
-    data = json.loads(r.json()["candidates"][0]["content"]["parts"][0]["text"])
+    parts = r.json()["candidates"][0]["content"]["parts"]
+    txt = next((p["text"] for p in parts if p.get("text")), None)
+    if txt is None:
+        raise ValueError("no text part in Gemini response")
+    data = json.loads(txt)
     data.setdefault("action", "unknown")
     return data
 
