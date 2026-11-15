@@ -95,6 +95,18 @@
   #toast { position:fixed; top:14px; left:50%; transform:translate(-50%,-80px); background:var(--card); border:1px solid var(--acc); border-radius:12px; padding:11px 18px; font-size:13.5px; z-index:20; transition:transform .3s ease; max-width:92vw; box-shadow:0 10px 30px rgba(0,0,0,.4); }
   #toast.show { transform:translate(-50%,0); }
 
+  .cards { display:none; flex-direction:column; gap:8px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:11px 13px; font-size:13.5px; }
+  .card .top { display:flex; justify-content:space-between; gap:8px; align-items:center; }
+  .card .top b { font-weight:700; }
+  .card .sub { color:var(--dim); font-size:12px; margin-top:3px; }
+  .card .acts { margin-top:8px; display:flex; gap:6px; flex-wrap:wrap; }
+  .card input.inl { width:84px; flex:none; padding:5px 8px; font-size:13px; border-radius:8px; }
+  @media (max-width:700px) {
+    #catalog h2 .r { display:none; }
+    .grid-box { display:none !important; }
+    .cards { display:flex; }
+  }
   @media (max-width:640px) {
     #dash { grid-template-columns:repeat(2,1fr); }
     #mic { width:88px; height:88px; }
@@ -146,11 +158,12 @@
   <section class="panel" id="catalog">
     <h2>Catalog <span class="r" style="color:var(--dim)">double-click a cell to edit</span></h2>
     <div id="products-grid" class="grid-box"></div>
+    <div id="pc" class="cards"></div>
     <div id="products-empty" class="empty" style="display:none">No products yet. Add one below or say "add 20 candles at $12, cost me $4".</div>
     <form class="addrow" id="addp" autocomplete="off">
       <input name="name" placeholder="name" required maxlength="60" aria-label="product name">
       <input name="price" placeholder="price $" type="number" step="0.01" min="0" required aria-label="price">
-      <input name="cost" placeholder="cost $ (optional)" type="number" step="0.01" min="0" aria-label="cost">
+      <input name="cost" placeholder="cost $" type="number" step="0.01" min="0" aria-label="cost">
       <input name="stock" placeholder="stock" type="number" step="1" min="0" aria-label="stock">
       <button type="submit">Add product</button>
     </form>
@@ -159,9 +172,11 @@
   <section class="panel" id="ledger">
     <h2>Order ledger <span class="r"><a href="/api/export.csv">download CSV</a></span></h2>
     <div id="orders-grid" class="grid-box"></div>
+    <div id="oc" class="cards"></div>
     <div id="orders-empty" class="empty" style="display:none">No orders yet. Say "sell 2 candles to Alex".</div>
     <h2>Expenses</h2>
     <div id="expenses-grid" class="grid-box"></div>
+    <div id="ec" class="cards"></div>
     <div id="expenses-empty" class="empty" style="display:none">No expenses yet. Say "spent $15 on packaging".</div>
     <form class="addrow" id="adde" autocomplete="off">
       <input name="note" placeholder="what for" required maxlength="80" aria-label="expense note">
@@ -223,7 +238,7 @@ const productsGrid = agGrid.createGrid(document.getElementById('products-grid'),
         if (!confirm('Remove ' + p.data.name + ' from the catalog? Past orders keep their history.')) return;
         await jpost('/api/products/'+p.data.id, null, 'DELETE'); refreshDash(); })}
   ],
-  rowData: [], defaultColDef:{sortable:true, resizable:false, suppressMovable:true}, suppressCellFocus:false, singleClickEdit:false,
+  rowData: [], tooltipShowDelay:300, defaultColDef:{sortable:true, resizable:false, suppressMovable:true}, suppressCellFocus:false, singleClickEdit:false,
   onCellValueChanged: async e => {
     const body = {}; body[e.colDef.field] = e.newValue;
     const d = await jpost('/api/products/' + e.data.id, body, 'PATCH');
@@ -235,9 +250,9 @@ const ordersGrid = agGrid.createGrid(document.getElementById('orders-grid'), {
   theme: gridTheme, domLayout:'autoHeight',
   columnDefs: [
     {field:'id', headerName:'#', width:50},
-    {field:'ts', headerName:'time', width:132, valueFormatter:when},
+    {field:'ts', headerName:'time', width:160, valueFormatter:when},
     {field:'customer', headerName:'customer', width:92, valueFormatter:p=>p.value||'-'},
-    {headerName:'items', flex:1, minWidth:170, valueGetter:p=>(p.data.items||[]).map(i=>i.qty+'x '+i.name).join(', ')},
+    {headerName:'items', flex:1, minWidth:220, tooltipValueGetter:p=>(p.data.items||[]).map(i=>i.qty+'x '+i.name).join(', '), valueGetter:p=>(p.data.items||[]).map(i=>i.qty+'x '+i.name).join(', ')},
     {field:'total', headerName:'total', width:72, valueFormatter:p=>money(p.value)},
     {field:'gross_margin', headerName:'margin', width:74, valueFormatter:p=>money(p.value)},
     {field:'paypal_fee', headerName:'fee', width:62, valueFormatter:p=>money(p.value)},
@@ -251,17 +266,17 @@ const ordersGrid = agGrid.createGrid(document.getElementById('orders-grid'), {
         w.appendChild(btn('cancel', ()=>orderAction('/api/orders/cancel', p.data.id)));
         return w; }}
   ],
-  rowData: [], defaultColDef:{sortable:true, resizable:false, suppressMovable:true}, suppressCellFocus:true
+  rowData: [], tooltipShowDelay:300, defaultColDef:{sortable:true, resizable:false, suppressMovable:true}, suppressCellFocus:true
 });
 const expGrid = agGrid.createGrid(document.getElementById('expenses-grid'), {
   theme: gridTheme, domLayout:'autoHeight',
   columnDefs: [
-    {field:'ts', headerName:'time', width:132, valueFormatter:when},
+    {field:'ts', headerName:'time', width:160, valueFormatter:when},
     {field:'note', headerName:'note', flex:1, minWidth:130},
     {field:'amount', headerName:'amount', width:90, valueFormatter:p=>money(p.value)},
     {headerName:'', width:96, sortable:false, cellRenderer:p=>btn('delete', async ()=>{ await jpost('/api/expenses/'+p.data.id, null, 'DELETE'); refreshDash(); })}
   ],
-  rowData: [], defaultColDef:{sortable:true, resizable:false, suppressMovable:true}, suppressCellFocus:true
+  rowData: [], tooltipShowDelay:300, defaultColDef:{sortable:true, resizable:false, suppressMovable:true}, suppressCellFocus:true
 });
 
 function toggle(id, gridId, show) {
@@ -272,6 +287,48 @@ function drawBars(daily) {
   const max = Math.max(1, ...daily.map(d=>d.revenue));
   document.getElementById('bars').innerHTML = daily.map(d =>
     `<div class="bar" title="${esc(d.day)}: ${money(d.revenue)}"><u>${d.revenue ? '$'+Math.round(d.revenue) : ''}</u><i class="${d.revenue?'':'zero'}" style="height:${Math.max(3, d.revenue/max*58)}px"></i><em>${esc(d.label)}</em></div>`).join('');
+}
+function fmtT(o){ return o.t ? new Date(o.t*1000).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'}) : (o.ts||''); }
+function renderCards(s) {
+  const pc = document.getElementById('pc'), oc = document.getElementById('oc'), ec = document.getElementById('ec');
+  pc.innerHTML = ''; oc.innerHTML = ''; ec.innerHTML = '';
+  (s.products||[]).forEach(p => {
+    const c = document.createElement('div'); c.className = 'card';
+    const low = p.stock != null && p.stock <= 3;
+    c.innerHTML = `<div class="top"><b>${esc(p.name)}</b><span>${money(p.price)}</span></div>
+      <div class="sub">cost ${p.cost==null?'unknown':money(p.cost)} · <span style="${low?'color:#e0a82e;font-weight:700':''}">${p.stock} in stock${low?' (low)':''}</span></div><div class="acts"></div>`;
+    const a = c.querySelector('.acts');
+    const mk = (label, field, cur) => a.appendChild(btn(label, async () => {
+      const v = prompt(label + ' for ' + p.name, cur == null ? '' : cur);
+      if (v === null) return;
+      const body = {}; body[field] = v;
+      const d = await jpost('/api/products/' + p.id, body, 'PATCH');
+      if (!d.ok) toast(d.error || 'Not accepted.'); refreshDash(); }));
+    mk('edit price','price',p.price); mk('edit cost','cost',p.cost); mk('edit stock','stock',p.stock);
+    a.appendChild(btn('remove', async () => { if (!confirm('Remove ' + p.name + '?')) return; await jpost('/api/products/' + p.id, null, 'DELETE'); refreshDash(); }));
+    pc.appendChild(c);
+  });
+  (s.orders||[]).slice().reverse().forEach(o => {
+    const items = (o.items||[]).map(i=>i.qty+'x '+i.name).join(', ');
+    const c = document.createElement('div'); c.className = 'card';
+    c.innerHTML = `<div class="top"><b>${esc(o.id)} · ${money(o.total)}</b><span class="pill ${esc(o.status)}">${esc(o.status)}</span></div>
+      <div>${esc(items)}</div>
+      <div class="sub">${esc(o.customer||'no customer')} · ${esc(fmtT(o))}${o.status==='paid' ? ' · fee ' + money(o.paypal_fee) + ' · net ' + money(o.net) : ''}${o.gross_margin!=null ? ' · margin ' + money(o.gross_margin) : ''}</div>`;
+    if (o.status === 'pending') {
+      const a = document.createElement('div'); a.className = 'acts';
+      if (o.payer_url) { const l = document.createElement('a'); l.className='act'; l.textContent='pay'; l.href=o.payer_url; l.target='_blank'; l.rel='noopener'; a.appendChild(l); }
+      a.appendChild(btn('verify', ()=>orderAction('/api/orders/verify', o.id)));
+      a.appendChild(btn('cancel', ()=>orderAction('/api/orders/cancel', o.id)));
+      c.appendChild(a);
+    }
+    oc.appendChild(c);
+  });
+  (s.expenses||[]).slice().reverse().forEach(e => {
+    const c = document.createElement('div'); c.className = 'card';
+    c.innerHTML = `<div class="top"><b>${esc(e.note)}</b><span>${money(e.amount)}</span></div><div class="sub">${esc(fmtT(e))}</div><div class="acts"></div>`;
+    c.querySelector('.acts').appendChild(btn('delete', async ()=>{ await jpost('/api/expenses/'+e.id, null, 'DELETE'); refreshDash(); }));
+    ec.appendChild(c);
+  });
 }
 function refreshDash() {
   return fetch('/api/state').then(r=>r.json()).then(s=>{
@@ -290,6 +347,7 @@ function refreshDash() {
     document.getElementById('d-pend').textContent = money(m.pending_total);
     document.getElementById('d-pend-s').textContent = m.pending_orders ? m.pending_orders + ' checkout(s), not sales yet' : 'nothing pending';
     drawBars(s.daily||[]);
+    renderCards(s);
   });
 }
 

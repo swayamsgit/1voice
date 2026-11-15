@@ -3,7 +3,7 @@
 Primary: Google Gemini free tier (GEMINI_API_KEY), strict JSON out.
 Fallback: deterministic parser. The UI labels which engine answered.
 """
-import os, re, json
+import os, re, json, time, threading
 import requests
 
 GEMINI_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
@@ -96,8 +96,24 @@ def _gemini(text):
     return data
 
 
+DAILY_CAP = int(os.environ.get("GEMINI_DAILY_CAP", "300"))  # stay well inside the free tier
+_day = {"d": None, "n": 0}
+_lock = threading.Lock()
+
+
+def _budget_ok():
+    today = time.strftime("%Y-%m-%d", time.gmtime())
+    with _lock:
+        if _day["d"] != today:
+            _day["d"], _day["n"] = today, 0
+        if _day["n"] >= DAILY_CAP:
+            return False
+        _day["n"] += 1
+        return True
+
+
 def parse(text):
-    if GEMINI_KEY:
+    if GEMINI_KEY and _budget_ok():
         try:
             return _gemini(text), "gemini"
         except Exception:

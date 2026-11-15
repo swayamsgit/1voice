@@ -417,6 +417,8 @@ def handle(intent, confirmed):
             return {"message": " ".join(parts) or f"No paid orders for {name} yet."}
         cust = {}
         for o in orders:
+            if o["status"] == "cancelled":
+                continue
             c = known(o)
             v = cust.setdefault(c, {"paid": 0.0, "pending": 0.0})
             if o["status"] == "paid":

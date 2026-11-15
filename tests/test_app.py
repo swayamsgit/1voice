@@ -105,3 +105,18 @@ def test_queries(c):
 
 def test_healthz(c):
     assert c.get("/healthz").get_json()["ok"]
+
+
+def test_cancelled_only_customer_not_listed(c):
+    cmd(c, "sell 1 candles to Zed"); r = cmd(c, "confirm", True)
+    c.post("/api/orders/cancel", json={"order_id": r["order_ref"]})
+    assert "Zed" not in cmd(c, "who are my customers?")["message"]
+
+
+def test_gemini_daily_cap_falls_back(monkeypatch):
+    import ai_parser
+    monkeypatch.setattr(ai_parser, "GEMINI_KEY", "k")
+    monkeypatch.setattr(ai_parser, "DAILY_CAP", 0)
+    ai_parser._day.update({"d": None, "n": 0})
+    intent, engine = ai_parser.parse("what did I earn today")
+    assert engine == "fallback"
