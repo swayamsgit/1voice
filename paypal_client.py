@@ -42,12 +42,13 @@ def _headers():
     return {"Authorization": f"Bearer {_token()}", "Content-Type": "application/json"}
 
 
-def create_order(amount, currency, description):
-    """Create a checkout order (payment link)."""
+def create_order(amount, currency, description, return_url="", cancel_url=""):
+    """Create a checkout order (payment link). The buyer returns to return_url after approving."""
     if MODE == "demo":
-        oid = f"DEMO-ORDER-{next(_demo_seq)}"
+        oid = f"DEMO-ORDER-{int(time.time())}-{next(_demo_seq)}"
+        sep = "&" if "?" in return_url else "?"
         return {"id": oid, "status": "CREATED",
-                "approve_url": f"https://www.sandbox.paypal.com/checkoutnow?token={oid}",
+                "approve_url": f"{return_url}{sep}token={oid}&demo=1" if return_url else "",
                 "amount": amount, "currency": currency, "description": description}
     payload = {
         "intent": "CAPTURE",
@@ -56,7 +57,8 @@ def create_order(amount, currency, description):
         "payment_source": {"paypal": {"experience_context": {
             "brand_name": "1voice", "landing_page": "LOGIN",
             "user_action": "PAY_NOW",
-            "return_url": "https://example.com/return", "cancel_url": "https://example.com/cancel"}}},
+            "return_url": return_url or "https://example.com/return",
+            "cancel_url": cancel_url or "https://example.com/cancel"}}},
     }
     r = requests.post(f"{BASE}/v2/checkout/orders", json=payload, headers=_headers(), timeout=20)
     r.raise_for_status()

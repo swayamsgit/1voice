@@ -25,7 +25,16 @@ actually earned on that order.
   before PayPal fees and other expenses; products with unknown costs are excluded.
 - **CSV export**: the full ledger (orders, fees, net proceeds, expenses) downloads as a
   formula-injection-safe CSV, labelled as PayPal sandbox data.
-- **Human-in-the-loop**: nothing financial happens without the seller's explicit confirm.
+- **Human-in-the-loop**: nothing financial happens without the seller's explicit confirm. The
+  confirm button acts on the server-side draft only, never on client-supplied order data.
+- **Automatic payment verification**: after the buyer approves on PayPal they return to
+  `/paypal/return`, the order is checked, captured and recorded as a paid sale (idempotent, so a
+  refresh never double counts). A manual Verify button remains for abandoned tabs.
+- **Catalog and ledger management**: edit products inline, add or remove items, delete expenses,
+  cancel pending checkouts (reserved stock is released), reset the demo shop.
+- **Private demo shops**: every visitor gets their own cookie-scoped sample shop, so the public
+  demo never mixes data between people. Idle shops are cleared after 14 days.
+- **Last-7-days revenue chart** and low-stock highlighting on the dashboard.
 
 ## How AI is used
 
@@ -42,6 +51,13 @@ engine answered, so the AI contribution is always visible.
 - With no credentials set, the app runs in a clearly-labelled demo mode returning
   sandbox-shaped responses so the full flow is explorable.
 
+## Tests
+
+```bash
+pip install -r requirements.txt pytest
+pytest -q tests
+```
+
 ## Run it
 
 ```bash
@@ -54,7 +70,8 @@ export GEMINI_API_KEY=...         # free key from aistudio.google.com
 python app.py                     # serves UI + API on http://localhost:8091 (PORT to override)
 ```
 
-Deployed on Render (free tier) with `gunicorn app:app`. Voice input needs a browser with the
+Deployed on Render (free tier) with `gunicorn app:app` (see `render.yaml`). Optional `PUBLIC_BASE_URL` forces the
+return URL PayPal sends buyers back to; otherwise it is taken from the request. Voice input needs a browser with the
 Web Speech API (Chrome recommended).
 
 ## Tools used
