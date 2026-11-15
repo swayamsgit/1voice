@@ -38,7 +38,7 @@ actually earned on that order.
 
 ## How AI is used
 
-Every command is parsed by **Google Gemini** (free tier) into a strict structured intent
+With a Gemini key configured (`GEMINI_API_KEY`), every command is parsed by **Google Gemini** (free tier) into a strict structured intent
 (action, items, quantities, prices, costs, customer). English and Hinglish phrasing both work.
 If no key is configured, a deterministic local parser takes over and the UI labels which
 engine answered, so the AI contribution is always visible.
